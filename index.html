@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tasks Manager</title>
+    <link rel="stylesheet" href="css/all.min.css" />
+    <link rel="stylesheet" href="css/index.css" />
+  </head>
+  <body>
+    <div class="app">
+      <div class="overlay"></div>
+      <div class="notification">Notification</div>
+      <!-- Start Icon To Hide Sidebar -->
+      <div class="icon active">
+        <i class="fa-solid fa-bars"></i>
+      </div>
+      <!-- Start Icon To Hide Sidebar -->
+      <!-- Start Menu -->
+      <div class="menu active">
+        <!-- Start Header -->
+        <header>
+          <h2>Menu</h2>
+          <i class="fa-solid fa-bars"></i>
+        </header>
+        <!-- End Header -->
+        <!-- Start Section 1 Inside Menu -->
+        <section>
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" placeholder="Search" />
+        </section>
+        <!-- End Section 1 Inside Menu -->
+        <!-- Start Section 2 Inside Menu -->
+        <section>
+          <div>Tasks</div>
+          <div class="active" data-tab="task">
+            <i class="fa-solid fa-list-check" style="color: #2196f3"></i>
+            <span>Tasks View</span>
+          </div>
+          <div data-tab="sticky">
+            <i class="fa-solid fa-note-sticky" style="color: #4caf50"></i>
+            <span>Sticky Wall</span>
+          </div>
+          <div data-tab="pomodoro">
+            <i class="fa-solid fa-stopwatch" style="color: red"></i>
+            <span>Pomodoro Timer</span>
+          </div>
+        </section>
+        <!-- End Section 2 Inside Menu -->
+        <!-- Start Section 3 Inside Menu -->
+        <section>
+          <div>
+            Lists <span><i class="fa-solid fa-plus"></i></span>
+          </div>
+          <div class="all">All</div>
+          <form>
+            <input type="text" placeholder="write your list" />
+            <input type="submit" value="save" />
+          </form>
+          <div class="container"></div>
+        </section>
+        <!-- End Section 3 Inside Menu -->
+        <!-- Start Section 4 Inside Menu -->
+        <section>
+          <div><i class="fa-solid fa-sliders"></i>settings</div>
+          <div class="container">
+            <div>Clear Tasks</div>
+            <div>Clear Lists</div>
+            <div>Clear Sticky Notes</div>
+            <div>Clear Pomodoro</div>
+          </div>
+        </section>
+        <!-- End Section 4 Inside Menu -->
+      </div>
+      <!-- End Menu -->
+      <!-- Start Main -->
+      <main class="active">
+        <!-- Start Container (White Background) -->
+        <div class="container">
+          <!-- Start Tasks Tab -->
+          <section data-tab="task" class="active">
+            <form>
+              <select name="category">
+                <option value="unset">Unset</option>
+              </select>
+              <textarea
+                type="text"
+                name="new-task"
+                placeholder="Add New Task"
+              ></textarea>
+              <input type="submit" value="Add New Task" />
+            </form>
+            <!-- Start Tasks Container (Wrapper) -->
+            <div class="tasks-container">
+              <!-- Fake Tasks -->
+            </div>
+            <!-- End Tasks Container (Wrapper) -->
+          </section>
+          <!-- End Tasks Tab -->
+          <section data-tab="sticky">
+            <div class="sticky-container">
+              <div class="box">
+                <form>
+                  <div class="head">
+                    <label for="header">Write A Header</label>
+                    <input id="header" type="text" />
+                  </div>
+                  <div class="body">
+                    <label for="des">Write A Description</label>
+                    <textarea id="des" type="text"></textarea>
+                  </div>
+                  <div class="foot">
+                    <span>Choose A Color</span>
+                    <div class="colors-container">
+                      <span class="f44336"></span>
+                      <span class="e91e63"></span>
+                      <span class="9c27b0"></span>
+                      <span class="3f51b5"></span>
+                      <span class="00bcd4"></span>
+                      <span class="009688"></span>
+                      <span class="8bc34a"></span>
+                      <span class="9e9e9e"></span>
+                      <span class="ff9800"></span>
+                      <span class="ff5722"></span>
+                      <span class="f00"></span>
+                      <span class="0f0"></span>
+                      <span class="00f"></span>
+                    </div>
+                  </div>
+                  <input type="submit" value="Add" />
+                </form>
+              </div>
+            </div>
+          </section>
+          <section data-tab="pomodoro">
+            <div class="overlay"></div>
+            <div class="modal">
+              <header>
+                <h2>Settings</h2>
+                <i class="fa-solid fa-xmark"></i>
+              </header>
+              <hr />
+              <form>
+                <span>TIME (MINUTES)</span>
+                <!-- Pomodoro -->
+                <div class="wrapper">
+                  <div class="session">
+                    <label for="pom">Pomodoro</label>
+                    <input
+                      type="number"
+                      id="pom"
+                      min="5"
+                      max="120"
+                      value="25"
+                    />
+                  </div>
+                  <!--Short Break -->
+                  <div class="short-break">
+                    <label for="short">Short Break</label>
+                    <input
+                      type="number"
+                      id="short"
+                      min="5"
+                      max="10"
+                      value="5"
+                    />
+                  </div>
+                  <!-- Long Break -->
+                  <div class="long-break">
+                    <label for="long">Long Break</label>
+                    <input
+                      type="number"
+                      id="long"
+                      min="15"
+                      max="30"
+                      value="15"
+                    />
+                  </div>
+                </div>
+              </form>
+              <hr />
+              <div class="font">
+                <span>FONT</span>
+                <div class="fonts-container">
+                  <span class="active">Aa</span>
+                  <span>Aa</span>
+                  <span>Aa</span>
+                </div>
+              </div>
+              <hr />
+              <div class="color">
+                <span>COLOR</span>
+                <div class="colors-container">
+                  <span class="active"></span>
+                  <span></span>
+                  <span></span>
+                </div>
+              </div>
+            </div>
+            <div class="content">
+              <h2>pomodoro</h2>
+              <div class="current-session">
+                <span class="active-session"></span>
+                <span class="active">pomodoro</span>
+                <span>short break</span>
+                <span>long break</span>
+              </div>
+
+              <div class="timer">
+                <div class="line"></div>
+                <div class="time">25:00</div>
+                <button>START</button>
+                <button><i class="fa-solid fa-rotate-left"></i></button>
+              </div>
+              <i class="fa-solid fa-gear"></i>
+              <div id="sessions-no">Number of sessions: <span>0</span></div>
+              <div id="focus">Focus time: <span>0m</span></div>
+            </div>
+          </section>
+        </div>
+      </main>
+      <!-- End Main -->
+    </div>
+    <script src="js/index.js"></script>
+  </body>
+</html>
