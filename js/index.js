@@ -3,7 +3,7 @@
 // ============================================================
 // Tasks, lists and sticky notes live in the Express + MongoDB API in server/.
 // Use http://localhost:4000/api here while running the API on your machine.
-const API_BASE_URL = "https://API_URL_PLACEHOLDER/api";
+const API_BASE_URL = "https://tasks-manger-api.vercel.app/api";
 
 // Small wrapper around fetch: JSON in, JSON out, and a readable message when
 // the API answers with a 4xx or 5xx status.
