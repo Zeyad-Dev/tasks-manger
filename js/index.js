@@ -1,109 +1,3 @@
-// ============================================================
-// = API
-// ============================================================
-// Tasks, lists and sticky notes live in the Express + MongoDB API in server/.
-// Use http://localhost:4000/api here while running the API on your machine.
-const API_BASE_URL = "https://tasks-manger-api.vercel.app/api";
-
-// Small wrapper around fetch: JSON in, JSON out, and a readable message when
-// the API answers with a 4xx or 5xx status.
-async function request(path, options = {}) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
-
-  if (!response.ok) {
-    let message = `Request failed with status ${response.status}`;
-    try {
-      const body = await response.json();
-      if (body.errors) message = body.errors.join(", ");
-      else if (body.error) message = body.error;
-    } catch (error) {
-      // The body was not JSON; the status message is all we have.
-    }
-    throw new Error(message);
-  }
-
-  if (response.status === 204) return null;
-  return response.json();
-}
-
-// The API stores a task as { title, completed, ... }. The rest of this file was
-// written around { name, status }, so the two shapes are mapped here once.
-function toTask(doc) {
-  return {
-    id: doc.id,
-    name: doc.title,
-    category: doc.category,
-    status: doc.completed,
-    priority: doc.priority,
-    dueDate: doc.dueDate,
-  };
-}
-
-function toNote(doc) {
-  return {
-    id: doc.id,
-    header: doc.header,
-    description: doc.description,
-    color: doc.color,
-  };
-}
-
-function toList(doc) {
-  return { id: doc.id, name: doc.name };
-}
-
-// ============================================================
-// = STATUS BAR
-// ============================================================
-const statusBar = document.querySelector(".app .status");
-
-function showStatus(message, type = "info") {
-  statusBar.textContent = message;
-  statusBar.className = `status active ${type}`;
-}
-
-function hideStatus() {
-  statusBar.className = "status";
-}
-
-// Show what went wrong and reload from the API, so the screen never claims
-// something was saved when it was not.
-async function reportError(error) {
-  showStatus(`Couldn't save: ${error.message}`, "error");
-  await loadAll();
-}
-
-// Load everything from the API. Runs on start, and again after a failed write.
-async function loadAll() {
-  showStatus("Loading your tasks...");
-
-  try {
-    const [taskDocs, noteDocs, listDocs] = await Promise.all([
-      request("/tasks"),
-      request("/notes"),
-      request("/lists"),
-    ]);
-
-    tasks = taskDocs.map(toTask);
-    stickers = noteDocs.map(toNote);
-    lists = listDocs.map(toList);
-    hideStatus();
-  } catch (error) {
-    showStatus(
-      `Couldn't reach the API (${error.message}). Check your connection and reload the page.`,
-      "error"
-    );
-  }
-
-  displayTasks();
-  displayLists();
-  displaySticky();
-  updateSelect();
-}
-
 // Global Elements
 //============================================================
 // = MENU
@@ -323,6 +217,8 @@ extendIcon.addEventListener("click", () => {
 
 search.addEventListener("input", (e) => {
   if (tab1.classList.contains("active")) {
+    tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
     let filteredTasks = tasks.filter((task) =>
       task.name.toUpperCase().includes(e.target.value.toUpperCase())
     );
@@ -331,6 +227,7 @@ search.addEventListener("input", (e) => {
       createTask(filteredTasks[i]);
     }
   } else if (tab2.classList.contains("active")) {
+    stickers = JSON.parse(localStorage.getItem("stickers")) || [];
     let filteredSickers = stickers.filter((sticky) =>
       sticky.header.toUpperCase().includes(e.target.value.toUpperCase())
     );
@@ -364,34 +261,26 @@ listInput.addEventListener("input", (e) => {
   listInput.value = e.target.value;
 });
 
-addList.addEventListener("click", async () => {
+addList.addEventListener("click", () => {
   if (listInput.value.trim().length !== 0) {
-    try {
-      const created = await request("/lists", {
-        method: "POST",
-        body: JSON.stringify({ name: listInput.value.trim() }),
-      });
-      lists.push(toList(created));
-      listInput.value = "";
-      displayLists();
-      updateSelect();
-    } catch (error) {
-      reportError(error);
-    }
+    let list = {
+      name: listInput.value,
+      id: generateID(),
+    };
+    createList(list);
+    saveList(list);
+    listInput.value = "";
+    displayLists();
+    updateSelect();
   }
 });
 
 clearTasks.addEventListener("click", () => {
   confirmOption(
     "Are you sure want to clear the whole tasks ?",
-    async () => {
-      try {
-        await request("/tasks", { method: "DELETE" });
-        tasks = [];
-        displayTasks();
-      } catch (error) {
-        reportError(error);
-      }
+    () => {
+      localStorage.removeItem("tasks");
+      displayTasks();
     },
     "clear"
   );
@@ -405,14 +294,9 @@ settingBtn.addEventListener("click", function () {
 clearSticky.addEventListener("click", () => {
   confirmOption(
     "Are you sure want to clear the whole sticky notes ?",
-    async () => {
-      try {
-        await request("/notes", { method: "DELETE" });
-        stickers = [];
-        displaySticky();
-      } catch (error) {
-        reportError(error);
-      }
+    () => {
+      localStorage.removeItem("stickers");
+      displaySticky();
     },
     "clear"
   );
@@ -421,18 +305,11 @@ clearSticky.addEventListener("click", () => {
 clearLists.addEventListener("click", () => {
   confirmOption(
     "Are you sure want to clear the whole lists ?",
-    async () => {
-      try {
-        await request("/lists", { method: "DELETE" });
-        await request("/tasks", { method: "DELETE" });
-        lists = [];
-        tasks = [];
-        displayLists();
-        displayTasks();
-        updateSelect();
-      } catch (error) {
-        reportError(error);
-      }
+    () => {
+      localStorage.removeItem("lists");
+      localStorage.removeItem("tasks");
+      displayLists();
+      displayTasks();
     },
     "clear"
   );
@@ -462,24 +339,19 @@ taskField.addEventListener("input", (e) => {
   taskField.value = e.currentTarget.value;
 });
 
-addBtn.addEventListener("click", async () => {
+addBtn.addEventListener("click", () => {
   taskField.classList.add("active");
   addBtn.value = "Add Task";
   if (taskField.value.trim().length !== 0) {
-    const title = taskField.value.trim();
-    const category = select.value.trim();
-
-    try {
-      const created = await request("/tasks", {
-        method: "POST",
-        body: JSON.stringify({ title, category }),
-      });
-      tasks.unshift(toTask(created));
-      taskField.value = "";
-      displayTasks();
-    } catch (error) {
-      reportError(error);
-    }
+    let task = {
+      id: generateID(),
+      name: taskField.value.trim(),
+      category: select.value.trim(),
+      status: false,
+    };
+    taskField.value = "";
+    addNewTask(task);
+    displayTasks();
   }
 });
 
@@ -505,7 +377,7 @@ let header = document.querySelector(
   "section[data-tab='sticky'] .sticky-container .box form .head input"
 );
 
-addSticky.addEventListener("click", async () => {
+addSticky.addEventListener("click", () => {
   let color = "";
   colors.forEach((e) => {
     if (e.classList.contains("active")) color = e.classList.item(0);
@@ -517,43 +389,31 @@ addSticky.addEventListener("click", async () => {
   ) {
     notification("Fields Cannot Be Empty");
   } else if (isEditingSticky !== null) {
-    try {
-      const updated = await request(`/notes/${isEditingSticky}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          header: header.value.trim(),
-          description: description.value.trim(),
-          color: color,
-        }),
-      });
-      stickers = stickers.map((s) =>
-        String(s.id) === String(isEditingSticky) ? toNote(updated) : s
-      );
-      displaySticky();
-      header.value = "";
-      description.value = "";
-      addSticky.value = "Add";
-      isEditingSticky = null;
-    } catch (error) {
-      reportError(error);
-    }
+    let newHeader = header.value.trim();
+    let newDescription = description.value.trim();
+    stickers = JSON.parse(localStorage.getItem("stickers"));
+    stickers = stickers.map((s) =>
+      String(s.id) === String(isEditingSticky)
+        ? { ...s, header: newHeader, description: newDescription, color: color }
+        : s
+    );
+    localStorage.setItem("stickers", JSON.stringify(stickers));
+    displaySticky();
+    header.value = "";
+    description.value = "";
+    addSticky.value = "Add";
+    isEditingSticky = null;
   } else {
-    try {
-      const created = await request("/notes", {
-        method: "POST",
-        body: JSON.stringify({
-          header: header.value.trim(),
-          description: description.value.trim(),
-          color: color,
-        }),
-      });
-      stickers.unshift(toNote(created));
-      displaySticky();
-      header.value = "";
-      description.value = "";
-    } catch (error) {
-      reportError(error);
-    }
+    let sticky = {
+      id: generateID(),
+      header: header.value.trim(),
+      description: description.value.trim(),
+      color: color,
+    };
+    saveSticky(sticky);
+    createSticky(sticky);
+    header.value = "";
+    description.value = "";
   }
 });
 
@@ -680,7 +540,10 @@ close.addEventListener("click", () => {
 // = GLOBAL
 //============================================================
 window.onload = () => {
-  loadAll();
+  displayTasks();
+  displayLists();
+  displaySticky();
+  updateSelect();
   displaySessionNo();
   displayFocusTime();
 };
@@ -690,9 +553,14 @@ window.onload = () => {
 //============================================================
 // = LISTS
 //============================================================
+function saveList(list) {
+  lists.push({ name: list.name, id: list.id });
+  localStorage.setItem("lists", JSON.stringify(lists));
+}
 
 function displayLists() {
   listsContainer.innerHTML = "";
+  lists = JSON.parse(localStorage.getItem("lists")) || [];
   for (let i = 0; i < lists.length; i++) {
     createList(lists[i]);
   }
@@ -714,10 +582,15 @@ function createList(list) {
   span.addEventListener("click", (e) => {
     if (e.currentTarget.tagName === "SPAN") {
       div.classList.add("active");
-      let filteredTasks = tasks.filter((task) => task.category === content);
-      tasksContainer.innerHTML = "";
-      for (let i = 0; i < filteredTasks.length; i++) {
-        createTask(filteredTasks[i]);
+      if (localStorage.getItem("tasks")) {
+        tasks = JSON.parse(localStorage.getItem("tasks"));
+        let filteredTasks = tasks.filter((e) => e.category === content);
+        tasksContainer.innerHTML = "";
+        for (let i = 0; i < filteredTasks.length; i++) {
+          createTask(filteredTasks[i]);
+        }
+      } else {
+        tasksContainer.innerHTML = "";
       }
     }
   });
@@ -733,31 +606,31 @@ function createList(list) {
   });
 }
 
-async function deleteList(list) {
-  try {
-    // Deleting a list also deletes the tasks filed under it.
-    await request(`/tasks?category=${encodeURIComponent(list.name)}`, {
-      method: "DELETE",
-    });
-    await request(`/lists/${list.id}`, { method: "DELETE" });
-    tasks = tasks.filter((task) => task.category !== list.name);
-    lists = lists.filter((item) => item.id !== list.id);
-    displayTasks();
-    updateSelect();
-  } catch (error) {
-    reportError(error);
+function deleteList(list) {
+  if (!localStorage.getItem("lists")) return;
+  if (localStorage.getItem("tasks")) {
+    tasks = JSON.parse(localStorage.getItem("tasks"));
+    tasks = tasks.filter((e) => e.category !== list.name);
+    localStorage.setItem("tasks", JSON.stringify(tasks));
   }
+  lists = JSON.parse(localStorage.getItem("lists"));
+  lists = lists.filter((e) => e.id !== list.id);
+  localStorage.setItem("lists", JSON.stringify(lists));
+  displayTasks();
+  updateSelect();
 }
 //============================================================
 // = TASKS
 //============================================================
 function updateSelect() {
+  if (!localStorage.getItem("lists")) return;
   select.innerHTML = "";
   let defaultOption = document.createElement("option");
   let defaultContent = document.createTextNode("unset");
   defaultOption.value = "unset";
   defaultOption.appendChild(defaultContent);
   select.appendChild(defaultOption);
+  lists = JSON.parse(localStorage.getItem("lists"));
   lists.forEach((e) => {
     let opt = document.createElement("option");
     let optContent = document.createTextNode(e.name);
@@ -765,6 +638,10 @@ function updateSelect() {
     opt.appendChild(optContent);
     select.appendChild(opt);
   });
+}
+
+function generateID() {
+  return Date.now();
 }
 
 function createTask(task) {
@@ -836,43 +713,42 @@ function createTask(task) {
   });
 }
 
-async function editTask(oldTask, newValue) {
-  try {
-    const updated = await request(`/tasks/${oldTask.id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ title: newValue }),
-    });
-    tasks = tasks.map((t) => (t.id === oldTask.id ? toTask(updated) : t));
-    displayTasks();
-  } catch (error) {
-    reportError(error);
-  }
+function addNewTask(task) {
+  tasks.push(task);
+  localStorage.setItem("tasks", JSON.stringify(tasks));
 }
 
-async function deleteTask(task) {
-  try {
-    await request(`/tasks/${task.id}`, { method: "DELETE" });
-    document.getElementById(`${task.id}`).remove();
-    tasks = tasks.filter((t) => t.id !== task.id);
-  } catch (error) {
-    reportError(error);
-  }
+function editTask(oldTask, newValue) {
+  tasks = tasks.map((t) => {
+    if (+t.id === +oldTask.id) {
+      return { ...t, name: newValue };
+    }
+    return t;
+  });
+
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+  displayTasks();
 }
 
-async function checked(task, typeChecked) {
-  try {
-    const updated = await request(`/tasks/${task.id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ completed: typeChecked }),
-    });
-    tasks = tasks.map((t) => (t.id === task.id ? toTask(updated) : t));
-  } catch (error) {
-    reportError(error);
+function deleteTask(task) {
+  document.getElementById(`${task.id}`).remove();
+  tasks = tasks.filter((e) => e.id !== task.id);
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function checked(task, typeChecked) {
+  if (typeChecked) {
+    tasks = tasks.map((e) => (e.id === +task.id ? { ...e, status: true } : e));
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+  } else {
+    tasks = tasks.map((e) => (e.id === +task.id ? { ...e, status: false } : e));
+    localStorage.setItem("tasks", JSON.stringify(tasks));
   }
 }
 
 function displayTasks() {
   tasksContainer.innerHTML = "";
+  tasks = JSON.parse(localStorage.getItem("tasks")) || [];
   for (let i = 0; i < tasks.length; i++) {
     createTask(tasks[i]);
   }
@@ -880,8 +756,14 @@ function displayTasks() {
 //============================================================
 // = STICKY
 //============================================================
+function saveSticky(sticky) {
+  stickers.push(sticky);
+  localStorage.setItem("stickers", JSON.stringify(stickers));
+}
+
 function displaySticky() {
   stickyContainer.querySelectorAll(".sticky").forEach((e) => e.remove());
+  stickers = JSON.parse(localStorage.getItem("stickers")) || [];
   stickers.forEach((sticky) => {
     createSticky(sticky);
   });
@@ -932,13 +814,11 @@ function createSticky(sticky) {
   edit.addEventListener("click", () => editSticky(sticky));
 }
 
-async function deleteSticky(sticky) {
-  try {
-    await request(`/notes/${sticky.id}`, { method: "DELETE" });
-    stickers = stickers.filter((s) => s.id !== sticky.id);
-  } catch (error) {
-    reportError(error);
-  }
+function deleteSticky(sticky) {
+  let { id } = sticky;
+  stickers = JSON.parse(localStorage.getItem("stickers"));
+  stickers = stickers.filter((s) => s.id !== +id);
+  localStorage.setItem("stickers", JSON.stringify(stickers));
 }
 
 function editSticky(sticky) {

@@ -1205,26 +1205,3 @@ section[data-tab="pomodoro"] .content > i:hover {
     top: 68%;
   }
 }
-
-/* ============================================================
-   API status bar: shown while data loads, and when the API fails
-   ============================================================ */
-.app .status {
-  display: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
-  padding: 10px 16px;
-  font-size: 14px;
-  text-align: center;
-  color: #fff;
-  background-color: #2196f3;
-}
-.app .status.active {
-  display: block;
-}
-.app .status.error {
-  background-color: #f44336;
-}
